@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 
-import { ArrowLeft, ChevronDown, FileText, Trophy, Trash2, Calendar, MapPin, Apple, MessageSquare, BarChart3, IdCard, Plus, Search } from 'lucide-react';
+import { ArrowLeft, ChevronDown, FileText, Trophy, Trash2, Calendar, MapPin, Apple, MessageSquare, BarChart3, IdCard, Plus, Search, Swords } from 'lucide-react';
+import { MeetPlanEditor } from '../../meet/MeetPlanEditor';
+import { gamePlanService } from '../../../services/gamePlanService';
 import type { LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { useUser } from '../../../hooks/useUser';
@@ -113,6 +115,8 @@ export function CoachAthleteDetails({ athleteId, onOpenChat, onBack }: CoachAthl
     const [addingCompetition, setAddingCompetition] = useState(false);
     const [newCompetition, setNewCompetition] = useState({ name: '', date: '', location: '' });
     const [savingCompetition, setSavingCompetition] = useState(false);
+    /** Competición cuyo meet plan está abierto (pantalla completa). */
+    const [meetPlanComp, setMeetPlanComp] = useState<CompetitionAssignment | null>(null);
 
     const [confirmModal, setConfirmModal] = useState<{
         isOpen: boolean;
@@ -175,6 +179,13 @@ export function CoachAthleteDetails({ athleteId, onOpenChat, onBack }: CoachAthl
         },
         enabled: !!athleteId,
     });
+
+    /** Qué competiciones tienen ya meet plan, para marcarlas en la lista. */
+    const { data: meetPlans = [], refetch: refetchMeetPlans } = useQuery({
+        queryKey: ['meet-plans', athleteId],
+        queryFn: () => gamePlanService.getByAthlete(athleteId),
+    });
+    const competitionsWithPlan = new Set(meetPlans.map(p => p.competition_id));
 
     const competitions = competicionesQuery?.competitions ?? [];
     const results = competicionesQuery?.results ?? {};
@@ -656,13 +667,25 @@ export function CoachAthleteDetails({ athleteId, onOpenChat, onBack }: CoachAthl
                                                     </div>
                                                 </div>
 
-                                                <button
-                                                    onClick={() => handleRemoveCompetition(comp.id, comp.name)}
-                                                    className="self-end md:self-center flex items-center gap-2 px-4 py-2 bg-[var(--danger-quiet)] hover:bg-[var(--danger-quiet)] text-danger-text rounded-lg transition-colors text-sm font-bold group shrink-0"
-                                                >
-                                                    <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
-                                                    Eliminar
-                                                </button>
+                                                <div className="self-end md:self-center flex items-center gap-2 shrink-0">
+                                                    <button
+                                                        onClick={() => setMeetPlanComp(comp)}
+                                                        className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors text-sm font-bold ${competitionsWithPlan.has(comp.id)
+                                                            ? 'bg-[var(--fill-muted)] text-ink hover:bg-[var(--fill-strong)]'
+                                                            : 'bg-brand text-brand-ink hover:bg-brand-hover'}`}
+                                                    >
+                                                        <Swords size={16} />
+                                                        {competitionsWithPlan.has(comp.id) ? 'Meet plan' : 'Crear meet plan'}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleRemoveCompetition(comp.id, comp.name)}
+                                                        aria-label="Eliminar competición"
+                                                        className="flex items-center gap-2 px-3 py-2 bg-[var(--danger-quiet)] hover:bg-[var(--danger-quiet)] text-danger-text rounded-lg transition-colors text-sm font-bold group"
+                                                    >
+                                                        <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+                                                        <span className="hidden sm:inline">Eliminar</span>
+                                                    </button>
+                                                </div>
                                             </div>
 
                                             {isPast && (
@@ -714,6 +737,27 @@ export function CoachAthleteDetails({ athleteId, onOpenChat, onBack }: CoachAthl
                 cancelText="Cancelar"
                 variant="danger"
             />
+            {meetPlanComp && currentUser && (
+                <MeetPlanEditor
+                    competition={meetPlanComp}
+                    athlete={athlete}
+                    coachId={currentUser.id}
+                    onClose={() => { setMeetPlanComp(null); refetchMeetPlans(); }}
+                    onSaved={() => { refetchMeetPlans(); }}
+                    onSaveResult={async (patch) => {
+                        // Directo al servicio (no handleSaveResult) para que el
+                        // error llegue al editor y no se anuncie un falso éxito.
+                        await competitionsService.upsertResult({
+                            ...results[meetPlanComp.id],
+                            competition_id: meetPlanComp.id,
+                            athlete_id: athleteId,
+                            created_by: currentUser.id,
+                            ...patch,
+                        });
+                        fetchCompetitions();
+                    }}
+                />
+            )}
             <ConfirmationModal
                 isOpen={leaveBuilderConfirm.isOpen}
                 onClose={() => setLeaveBuilderConfirm(prev => ({ ...prev, isOpen: false }))}

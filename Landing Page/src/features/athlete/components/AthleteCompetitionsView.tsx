@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { UserProfile } from '../../../hooks/useUser';
-import { competitionsService } from '../../../services/competitionsService';
-import { Trophy, Calendar, MapPin, Medal, Clock, AlertCircle } from 'lucide-react';
+import { competitionsService, type CompetitionAssignment } from '../../../services/competitionsService';
+import { gamePlanService } from '../../../services/gamePlanService';
+import { MeetPlanEditor } from '../../meet/MeetPlanEditor';
+import { Trophy, Calendar, MapPin, Medal, Clock, AlertCircle, Swords } from 'lucide-react';
 import { getDaysRemaining, formatDateRange } from '../../../utils/dateUtils';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { LiveCountdown, getCompetitionColorClass } from '../../../components/ui/CompetitionCountdown';
@@ -15,6 +18,27 @@ export function AthleteCompetitionsView({ user }: AthleteCompetitionsViewProps) 
         queryKey: ['athlete-competitions', user.id],
         queryFn: () => competitionsService.getAthleteCompetitions(user.id)
     });
+
+    // Meet plans que el entrenador ha preparado (solo lectura para el atleta).
+    const { data: meetPlans = [] } = useQuery({
+        queryKey: ['meet-plans', user.id],
+        queryFn: () => gamePlanService.getByAthlete(user.id).catch(() => []),
+    });
+    const withPlan = new Set(meetPlans.map(p => p.competition_id));
+    const [openPlan, setOpenPlan] = useState<CompetitionAssignment | null>(null);
+
+    const planButton = (comp: CompetitionAssignment) => withPlan.has(comp.id) ? (
+        <button
+            onClick={() => setOpenPlan(comp)}
+            className="mt-3 inline-flex items-center gap-2 rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-surface-canvas hover:opacity-90"
+        >
+            <Swords size={16} /> Ver meet plan
+        </button>
+    ) : null;
+
+    if (openPlan) {
+        return <MeetPlanEditor competition={openPlan} athlete={user} onClose={() => setOpenPlan(null)} />;
+    }
 
     if (isLoading) return <LoadingSpinner message="Cargando competiciones..." />;
 
@@ -122,6 +146,7 @@ export function AthleteCompetitionsView({ user }: AthleteCompetitionsViewProps) 
                                                         </div>
                                                     )}
                                                 </div>
+                                                {planButton(comp)}
                                             </div>
                                         </div>
 
@@ -181,6 +206,7 @@ export function AthleteCompetitionsView({ user }: AthleteCompetitionsViewProps) 
                                             Finalizado
                                         </span>
                                     </div>
+                                    {planButton(comp)}
                                 </div>
                             </div>
                         ))}
