@@ -67,7 +67,11 @@ export const STRATEGIES: Record<Strategy, { label: string; pct: [number, number,
 export interface GeneratedAttempts {
     kg: [number, number, number];
     rpe: [string, string, string];
-    /** Alternativas al 2º y 3º: si el anterior fue excelente (up) / malo (down). */
+    /**
+     * Alternativas por rendimiento: excelente (up) / malo (down).
+     * En el opener, según cómo salga el calentamiento; en 2º y 3º, según el anterior.
+     */
+    alt1: { up: number; down: number };
     alt2: { up: number; down: number };
     alt3: { up: number; down: number };
 }
@@ -84,6 +88,7 @@ export function generateAttempts(reference: number, strategy: Strategy, step = 2
     return {
         kg: [a1, a2, a3],
         rpe: ['7', '8.5', '9.5-10'],
+        alt1: { up: a1 + bump(0.02), down: Math.max(step, a1 - bump(0.025)) },
         alt2: { up: a2 + bump(0.02), down: Math.max(a1 + step, a2 - bump(0.02)) },
         alt3: { up: a3 + bump(0.0125), down: Math.max(a2 + step, a3 - bump(0.025)) },
     };

@@ -69,8 +69,8 @@ export function MeetPlanPrint({ plan, notes, athleteName, competition }: {
                                     <tr key={i}>
                                         <td style={{ ...cell, fontWeight: 700 }}>{i + 1}º</td>
                                         <td style={{ ...cell, fontWeight: 700, fontSize: 14 }}>{a.kg || '—'}</td>
-                                        <td style={cell}>{i > 0 ? a.up || '' : ''}</td>
-                                        <td style={cell}>{i > 0 ? a.down || '' : ''}</td>
+                                        <td style={cell}>{a.up || ''}</td>
+                                        <td style={cell}>{a.down || ''}</td>
                                         <td style={cell}>{a.rpe}</td>
                                         <td style={cell}>{plateText(plateLoad(parseKg(a.kg) ?? 0, meta.barKg, meta.collarsKg))}</td>
                                         <td style={{ ...cell, width: 70 }}>{a.status === 'good' ? `✔ ${a.actual || a.kg}` : a.status === 'nogood' ? `✘ ${a.actual || a.kg}` : ''}</td>

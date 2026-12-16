@@ -24,8 +24,8 @@ import { MeetPlanPrint } from './MeetPlanPrint';
  * =====================================================================
  * Cinco apartados, en el orden en que el coach los necesita:
  *
- *   Intentos      — 1º/2º/3º por movimiento; 2º y 3º con un peso según el
- *                   rendimiento del anterior (excelente / medio / malo), % de la referencia, saltos, discos y
+ *   Intentos      — 1º/2º/3º por movimiento, cada uno con un peso por
+ *                   rendimiento (excelente / medio / malo; el medio es el plan), % de la referencia, saltos, discos y
  *                   alturas de rack. Generador por estrategia.
  *   Calentamiento — escalera desde el opener con tiempos y discos.
  *   Día del meet  — datos (categoría, pesaje, flight...), cronograma,
@@ -115,8 +115,8 @@ function applyGenerated(lift: GamePlanLift, key: LiftKey, ref: number, meta: Mee
         ...a,
         kg: fmtKg(g.kg[i]),
         rpe: g.rpe[i],
-        up: i === 1 ? fmtKg(g.alt2.up) : i === 2 ? fmtKg(g.alt3.up) : '',
-        down: i === 1 ? fmtKg(g.alt2.down) : i === 2 ? fmtKg(g.alt3.down) : '',
+        up: fmtKg([g.alt1, g.alt2, g.alt3][i].up),
+        down: fmtKg([g.alt1, g.alt2, g.alt3][i].down),
     }));
     lift.warmups = generateWarmups(key, g.kg[0], meta.barKg, meta.step)
         .map(w => ({ kg: fmtKg(w.kg), reps: String(w.reps), when: w.when }));
@@ -520,46 +520,32 @@ function LiftAttemptsCard({ liftKey, lift, meta, ro, onGenerate, onLift, onAttem
                                     {j ? ` · +${fmtKg(j.kg)} (${j.pct.toFixed(1)}%)` : ''}
                                 </span>
                             </div>
-                            {i === 0 ? (
-                                <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-                                    <input inputMode="decimal" value={a.kg} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} intento kg`}
+                            {/* Los tres intentos: un peso por rendimiento. "Medio" es el plan (el opener ideal en el 1º). */}
+                            <p className="text-t-2xs text-ink-subtle">{i === 0 ? 'Según cómo salga el calentamiento:' : `Según el rendimiento del ${ATTEMPT_LABEL[i - 1]}:`}</p>
+                            <div className="grid grid-cols-3 gap-2">
+                                <label>
+                                    <span className="mb-0.5 block text-center text-t-2xs font-semibold text-success">Excelente</span>
+                                    <input inputMode="decimal" value={a.up ?? ''} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} si va excelente`}
+                                        onChange={e => onAttempt(i, { up: e.target.value })} className={`${input} text-center`} />
+                                </label>
+                                <label>
+                                    <span className="mb-0.5 block text-center text-t-2xs font-semibold text-ink">{i === 0 ? 'Medio (ideal)' : 'Medio (plan)'}</span>
+                                    <input inputMode="decimal" value={a.kg} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} intento kg (rendimiento medio)`}
                                         onChange={e => onAttempt(i, { kg: e.target.value })}
-                                        className={`${input} text-center text-lg font-bold`} />
-                                    <input value={a.rpe} placeholder="RPE" aria-label="RPE objetivo"
-                                        onChange={e => onAttempt(i, { rpe: e.target.value })} className={`${input} w-16 text-center`} />
-                                    <input value={a.velocity} placeholder="m/s" aria-label="Velocidad objetivo"
-                                        onChange={e => onAttempt(i, { velocity: e.target.value })} className={`${input} w-16 text-center`} />
-                                </div>
-                            ) : (
-                                <>
-                                    {/* 2º y 3º: un peso por cada rendimiento del intento anterior. "Medio" es el plan. */}
-                                    <p className="text-t-2xs text-ink-subtle">Según el rendimiento del {ATTEMPT_LABEL[i - 1]}:</p>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <label>
-                                            <span className="mb-0.5 block text-center text-t-2xs font-semibold text-success">Excelente</span>
-                                            <input inputMode="decimal" value={a.up ?? ''} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} si el anterior fue excelente`}
-                                                onChange={e => onAttempt(i, { up: e.target.value })} className={`${input} text-center`} />
-                                        </label>
-                                        <label>
-                                            <span className="mb-0.5 block text-center text-t-2xs font-semibold text-ink">Medio (plan)</span>
-                                            <input inputMode="decimal" value={a.kg} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} intento kg (rendimiento medio)`}
-                                                onChange={e => onAttempt(i, { kg: e.target.value })}
-                                                className={`${input} border-brand/50 text-center text-lg font-bold`} />
-                                        </label>
-                                        <label>
-                                            <span className="mb-0.5 block text-center text-t-2xs font-semibold text-warning">Malo</span>
-                                            <input inputMode="decimal" value={a.down ?? ''} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} si el anterior fue malo`}
-                                                onChange={e => onAttempt(i, { down: e.target.value })} className={`${input} text-center`} />
-                                        </label>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <input value={a.rpe} placeholder="RPE" aria-label="RPE objetivo"
-                                            onChange={e => onAttempt(i, { rpe: e.target.value })} className={`${input} text-center`} />
-                                        <input value={a.velocity} placeholder="m/s" aria-label="Velocidad objetivo"
-                                            onChange={e => onAttempt(i, { velocity: e.target.value })} className={`${input} text-center`} />
-                                    </div>
-                                </>
-                            )}
+                                        className={`${input} border-brand/50 text-center text-lg font-bold`} />
+                                </label>
+                                <label>
+                                    <span className="mb-0.5 block text-center text-t-2xs font-semibold text-warning">Malo</span>
+                                    <input inputMode="decimal" value={a.down ?? ''} placeholder="kg" aria-label={`${ATTEMPT_LABEL[i]} si va malo`}
+                                        onChange={e => onAttempt(i, { down: e.target.value })} className={`${input} text-center`} />
+                                </label>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <input value={a.rpe} placeholder="RPE" aria-label="RPE objetivo"
+                                    onChange={e => onAttempt(i, { rpe: e.target.value })} className={`${input} text-center`} />
+                                <input value={a.velocity} placeholder="m/s" aria-label="Velocidad objetivo"
+                                    onChange={e => onAttempt(i, { velocity: e.target.value })} className={`${input} text-center`} />
+                            </div>
                             <PlateStrip kg={kg} bar={meta.barKg} collars={meta.collarsKg} compact />
                             <input value={a.note} placeholder={i === 0 ? 'ej. tiene que salir a RPE 7' : 'Condición / nota'}
                                 onChange={e => onAttempt(i, { note: e.target.value })} className={`${input} text-t-xs`} />
@@ -907,7 +893,7 @@ function LiveTab({ plan, ro, mutate, setMeta, onSaveResult }: {
                                     <div className="mb-2 flex items-center justify-between">
                                         <span className="text-t-sm font-bold text-ink">{ATTEMPT_LABEL[i]}</span>
                                         <span className="text-t-2xs text-ink-subtle">
-                                            {i > 0 && (a.up || a.down)
+                                            {(a.up || a.down)
                                                 ? `Exc ${a.up || '—'} · Med ${a.kg || '—'} · Malo ${a.down || '—'}`
                                                 : `plan ${a.kg || '—'}`}
                                         </span>
@@ -916,6 +902,17 @@ function LiveTab({ plan, ro, mutate, setMeta, onSaveResult }: {
                                         onChange={e => mutate(p => { p[k].attempts[i].actual = e.target.value; p[k].attempts[i].manual = true; })}
                                         className={`${input} mb-2 text-center text-2xl font-bold ${changed ? 'text-brand-text' : ''}`} />
                                     <PlateStrip kg={parseKg(shown)} bar={plan.meta.barKg} collars={plan.meta.collarsKg} compact />
+                                    {!ro && st === 'pending' && (a.up || a.down) && (
+                                        <div className="mt-2 grid grid-cols-3 gap-1.5">
+                                            {([['Excelente', a.up], ['Medio', a.kg], ['Malo', a.down]] as const).map(([t, v]) => (
+                                                <button key={t} type="button" disabled={!v}
+                                                    onClick={() => mutate(p => { p[k].attempts[i].actual = v ?? ''; p[k].attempts[i].manual = true; })}
+                                                    className={`rounded-md py-1.5 text-t-2xs font-semibold disabled:opacity-40 ${v && parseKg(shown) === parseKg(v) ? 'bg-ink text-surface-canvas' : 'bg-[var(--fill-muted)] text-ink-muted'}`}>
+                                                    {t} {v || '—'}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
                                     {!ro && (
                                         <div className="mt-3 space-y-2">
                                             <div className="grid grid-cols-2 gap-2">

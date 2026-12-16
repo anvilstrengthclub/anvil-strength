@@ -27,6 +27,7 @@ test('generateAttempts: crecientes, múltiplos de 2.5 y alternativas coherentes'
         const g = generateAttempts(250, s)!;
         assert.ok(g.kg[0] < g.kg[1] && g.kg[1] < g.kg[2], s);
         for (const k of g.kg) assert.equal(k % 2.5, 0);
+        assert.ok(g.alt1.down < g.kg[0] && g.alt1.up > g.kg[0]);
         assert.ok(g.alt2.down > g.kg[0] && g.alt2.up > g.kg[1]);
         assert.ok(g.alt3.down > g.kg[1] && g.alt3.up > g.kg[2]);
     }

@@ -18,7 +18,7 @@ export interface GamePlanAttempt {
     rpe: string;
     velocity: string; // m/s objetivo (opcional)
     note: string;
-    /** Solo 2º y 3º: peso si el anterior fue excelente (up) / malo (down). `kg` es el medio. */
+    /** Peso si el rendimiento es excelente (up) / malo (down). `kg` es el medio (el plan). */
     up?: string;
     down?: string;
     /** Directo: lo que se pidió de verdad y cómo salió. */
