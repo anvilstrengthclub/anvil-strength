@@ -67,7 +67,7 @@ export const STRATEGIES: Record<Strategy, { label: string; pct: [number, number,
 export interface GeneratedAttempts {
     kg: [number, number, number];
     rpe: [string, string, string];
-    /** Alternativas al 2º y 3º: si el anterior sube fácil / si cuesta. */
+    /** Alternativas al 2º y 3º: si el anterior fue excelente (up) / malo (down). */
     alt2: { up: number; down: number };
     alt3: { up: number; down: number };
 }
@@ -253,9 +253,9 @@ export type AttemptFeel = 'easy' | 'ok' | 'hard';
 /**
  * Propuesta para el siguiente intento.
  *  - Nulo: repetir el mismo peso (lo habitual salvo fallo técnico claro).
- *  - Válido fácil: la alternativa "si sube fácil".
- *  - Válido normal: el plan.
- *  - Válido duro: la alternativa conservadora.
+ *  - Válido excelente (easy): el peso "si excelente".
+ *  - Válido medio (ok): el plan.
+ *  - Válido malo (hard): el peso "si malo".
  */
 export function suggestNext(
     prevKg: number | null,

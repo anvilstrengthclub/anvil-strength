@@ -18,13 +18,15 @@ export interface GamePlanAttempt {
     rpe: string;
     velocity: string; // m/s objetivo (opcional)
     note: string;
-    /** Solo 2º y 3º: alternativa si el anterior sube fácil / si cuesta. */
+    /** Solo 2º y 3º: peso si el anterior fue excelente (up) / malo (down). `kg` es el medio. */
     up?: string;
     down?: string;
     /** Directo: lo que se pidió de verdad y cómo salió. */
     actual?: string;
     status?: AttemptStatus;
     feel?: AttemptFeel;
+    /** Directo: el peso pedido se escribió a mano y no se sobrescribe con la propuesta. */
+    manual?: boolean;
 }
 
 export interface GamePlanWarmup {

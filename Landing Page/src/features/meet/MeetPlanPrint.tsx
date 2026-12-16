@@ -60,7 +60,7 @@ export function MeetPlanPrint({ plan, notes, athleteName, competition }: {
                         <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 4 }}>
                             <thead>
                                 <tr style={{ background: '#eee', textAlign: 'left' }}>
-                                    <th style={cell}>Intento</th><th style={cell}>Kg</th><th style={cell}>↑ fácil</th><th style={cell}>↓ cuesta</th>
+                                    <th style={cell}>Intento</th><th style={cell}>Kg (medio)</th><th style={cell}>Si excelente</th><th style={cell}>Si malo</th>
                                     <th style={cell}>RPE</th><th style={cell}>Discos / lado</th><th style={cell}>Resultado</th><th style={cell}>Nota</th>
                                 </tr>
                             </thead>
